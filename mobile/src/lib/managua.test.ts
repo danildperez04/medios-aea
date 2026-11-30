@@ -8,6 +8,8 @@ import {
   managuaIso,
   managuaParts,
   formatTripWindow,
+  formatKm,
+  formatMoment,
   pickerValue,
 } from './managua';
 
@@ -51,5 +53,12 @@ describe('fechas de Nicaragua', () => {
     expect(formatTripWindow('2026-11-18T14:00:00Z', '2026-11-19T23:00:00Z')).toBe(
       'miércoles 18 de noviembre, 8:00 a. m., al jueves 19 de noviembre, 5:00 p. m.',
     );
+  });
+
+  it('escribe los kilómetros y los momentos como se leen en Nicaragua', () => {
+    expect(formatKm(12642)).toBe('12,642');
+    expect(formatKm(950)).toBe('950');
+    expect(formatKm(1234567)).toBe('1,234,567');
+    expect(formatMoment('2026-11-18T12:00:00.000Z')).toBe('miércoles 18 de noviembre, 6:00 a. m.');
   });
 });

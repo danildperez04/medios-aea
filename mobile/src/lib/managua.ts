@@ -93,3 +93,14 @@ export function formatTripWindow(startsAt: string, endsAt: string): string {
   }
   return `${formatDateKey(start.date)}, ${formatClockTime(start.time)}, al ${formatDateKey(end.date)}, ${formatClockTime(end.time)}`;
 }
+
+/** "12,642": kilómetros como se escriben en Nicaragua. Sin `Intl`, por la misma razón. */
+export function formatKm(km: number): string {
+  return String(Math.round(km)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+/** "martes 18 de noviembre, 6:00 a. m." de un instante que manda la API. */
+export function formatMoment(iso: string): string {
+  const { date, time } = managuaParts(iso);
+  return `${formatDateKey(date)}, ${formatClockTime(time)}`;
+}
