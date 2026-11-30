@@ -84,7 +84,7 @@ describe('Mis viajes (integracion)', () => {
       .set(auth(adminToken))
       .send({ resourceId: vehicle.id })
       .expect(200);
-    return created.body as { id: string; code: string };
+    return { ...(created.body as { id: string; code: string }), resourceId: vehicle.id };
   }
 
   /** Mueve un viaje ya aprobado a otro horario, como si se hubiera pedido antes. */
@@ -269,6 +269,219 @@ describe('Mis viajes (integracion)', () => {
       expect((await noticesAbout(ana.user.id, trip.id)).every((n) => n.audience === null)).toBe(
         true,
       );
+    });
+  });
+
+  describe('bitácora de salida y llegada (HU-21)', () => {
+    /** Viaje aprobado que sale en una hora: ya se puede registrar la salida. */
+    async function tripLeavingSoon(requester: User, driver: Driver) {
+      const trip = await approvedTrip(requester, driver, 23);
+      const startsAt = new Date(Date.now() + 3_600_000);
+      await moveTo(trip.id, startsAt, new Date(startsAt.getTime() + 4 * 3_600_000));
+      return trip;
+    }
+    const start = (token: string, id: string, body: object) =>
+      request(app.getHttpServer())
+        .post(`${api}/trips/mine/${id}/start`)
+        .set(auth(token))
+        .send(body);
+    const finish = (token: string, id: string, body: object) =>
+      request(app.getHttpServer())
+        .post(`${api}/trips/mine/${id}/finish`)
+        .set(auth(token))
+        .send(body);
+    const odometerOf = async (resourceId: string) =>
+      Number(
+        (
+          await dataSource.query<{ current_odometer: number }[]>(
+            `SELECT current_odometer FROM vehicle WHERE resource_id = $1`,
+            [resourceId],
+          )
+        )[0].current_odometer,
+      );
+    const setOdometer = (resourceId: string, km: number) =>
+      dataSource.query(`UPDATE vehicle SET current_odometer = $2 WHERE resource_id = $1`, [
+        resourceId,
+        km,
+      ]);
+    const statusOf = async (id: string) =>
+      (
+        await dataSource.query<{ status: string }[]>(
+          `SELECT status FROM reservation_request WHERE id = $1`,
+          [id],
+        )
+      )[0].status;
+
+    it('PT-20: sale, llega, la solicitud queda COMPLETED y el vehículo con el km nuevo', async () => {
+      const ana = await driverOf(UserRole.REQUESTER);
+      const luis = await driverOf(UserRole.REQUESTER);
+      const trip = await tripLeavingSoon(ana.user, luis.driver);
+      await setOdometer(trip.resourceId, 12_500);
+
+      const started = await start(luis.token, trip.id, { odometer: 12_500, fuelLevel: 75 }).expect(
+        200,
+      );
+      expect(started.body).toMatchObject({
+        state: 'IN_PROGRESS',
+        log: { startOdometer: 12_500, startFuelLevel: 75, finishedAt: null, distance: null },
+      });
+      // Una vez en curso, ya no se cancela ni se reasigna (RN-13).
+      await request(app.getHttpServer())
+        .post(`${api}/reservations/${trip.id}/cancel`)
+        .set(auth(adminToken))
+        .expect(409);
+
+      const finished = await finish(luis.token, trip.id, {
+        odometer: 12_642,
+        fuelLevel: 50,
+        fuelAddedLiters: 20.5,
+        observations: '  Camino de tierra en mal estado  ',
+      }).expect(200);
+      expect(finished.body).toMatchObject({
+        state: 'FINISHED',
+        log: {
+          endOdometer: 12_642,
+          endFuelLevel: 50,
+          fuelAddedLiters: 20.5,
+          observations: 'Camino de tierra en mal estado',
+          distance: 142,
+        },
+      });
+
+      expect(await statusOf(trip.id)).toBe('COMPLETED');
+      expect(await odometerOf(trip.resourceId)).toBe(12_642);
+      // Ya no está entre los viajes de hoy y próximos.
+      expect(codes(await mine(luis.token))).not.toContain(trip.code);
+
+      const [audit] = await dataSource.query<
+        { action: string; actor_id: string; payload: object }[]
+      >(
+        `SELECT action, actor_id, payload FROM audit_log WHERE entity_id = $1 AND action = 'COMPLETE'`,
+        [trip.id],
+      );
+      expect(audit).toMatchObject({ actor_id: luis.user.id, payload: { distance: 142 } });
+      const notices = await dataSource.getRepository(Notification).findBy({ userId: ana.user.id });
+      expect(notices.map((n) => n.title)).toContain(`Viaje ${trip.code} completado`);
+
+      // El historial del panel lo cuenta (HU-15).
+      const history = await request(app.getHttpServer())
+        .get(`${api}/reservations/${trip.id}/history`)
+        .set(auth(adminToken))
+        .expect(200);
+      expect(history.body.at(-1)).toMatchObject({
+        action: 'COMPLETE',
+        detail: 'Registró la llegada: 142 km recorridos (de 12,500 a 12,642).',
+      });
+    });
+
+    it('la salida no se registra antes de tiempo', async () => {
+      const luis = await driverOf(UserRole.REQUESTER);
+      const requester = (await driverOf(UserRole.REQUESTER)).user;
+      const trip = await approvedTrip(requester, luis.driver, 25);
+      const response = await start(luis.token, trip.id, { odometer: 0, fuelLevel: 50 }).expect(409);
+      expect(response.body.message).toMatch(
+        /^Todavía es temprano: podrás registrar la salida desde el/,
+      );
+    });
+
+    it('el km de salida no baja del que registra el vehículo; el de llegada, del de salida', async () => {
+      const luis = await driverOf(UserRole.REQUESTER);
+      const requester = (await driverOf(UserRole.REQUESTER)).user;
+      const trip = await tripLeavingSoon(requester, luis.driver);
+      await setOdometer(trip.resourceId, 8_000);
+
+      const low = await start(luis.token, trip.id, { odometer: 7_999, fuelLevel: 50 }).expect(400);
+      expect(low.body.message).toMatch(/último registrado del vehículo \(8,000 km\)/);
+      await start(luis.token, trip.id, { odometer: 8_010, fuelLevel: 50 }).expect(200);
+
+      const back = await finish(luis.token, trip.id, { odometer: 8_005, fuelLevel: 40 }).expect(
+        400,
+      );
+      expect(back.body.message).toMatch(/menor que el de salida \(8,010 km\)/);
+      expect(await statusOf(trip.id)).toBe('APPROVED');
+      expect(await odometerOf(trip.resourceId)).toBe(8_000);
+    });
+
+    it('el kilometraje del vehículo nunca retrocede', async () => {
+      const luis = await driverOf(UserRole.REQUESTER);
+      const requester = (await driverOf(UserRole.REQUESTER)).user;
+      const trip = await tripLeavingSoon(requester, luis.driver);
+      await setOdometer(trip.resourceId, 1_000);
+      await start(luis.token, trip.id, { odometer: 1_000, fuelLevel: 50 }).expect(200);
+      // Mientras tanto, otro registro subió el vehículo más allá de esta llegada.
+      await setOdometer(trip.resourceId, 5_000);
+      await finish(luis.token, trip.id, { odometer: 1_200, fuelLevel: 40 }).expect(200);
+      expect(await odometerOf(trip.resourceId)).toBe(5_000);
+    });
+
+    it('cada paso se registra una sola vez y en orden', async () => {
+      const luis = await driverOf(UserRole.REQUESTER);
+      const requester = (await driverOf(UserRole.REQUESTER)).user;
+      const trip = await tripLeavingSoon(requester, luis.driver);
+
+      const early = await finish(luis.token, trip.id, { odometer: 10_010, fuelLevel: 50 }).expect(
+        409,
+      );
+      expect(early.body.message).toBe('Primero registra la salida del viaje.');
+      await start(luis.token, trip.id, { odometer: 10_000, fuelLevel: 50 }).expect(200);
+      const twice = await start(luis.token, trip.id, { odometer: 10_000, fuelLevel: 50 }).expect(
+        409,
+      );
+      expect(twice.body.message).toBe('La salida de este viaje ya está registrada.');
+      await finish(luis.token, trip.id, { odometer: 10_010, fuelLevel: 50 }).expect(200);
+      const again = await finish(luis.token, trip.id, { odometer: 10_020, fuelLevel: 50 }).expect(
+        409,
+      );
+      expect(again.body.message).toBe('Este viaje ya terminó.');
+    });
+
+    it('solo quien conduce registra: quien pidió el viaje o la coordinación reciben 404', async () => {
+      const ana = await driverOf(UserRole.REQUESTER);
+      const luis = await driverOf(UserRole.REQUESTER);
+      const trip = await tripLeavingSoon(ana.user, luis.driver);
+      await start(ana.token, trip.id, { odometer: 0, fuelLevel: 50 }).expect(404);
+      await start(adminToken, trip.id, { odometer: 0, fuelLevel: 50 }).expect(404);
+      expect(await statusOf(trip.id)).toBe('APPROVED');
+    });
+
+    it('rechaza datos fuera de rango (400)', async () => {
+      const luis = await driverOf(UserRole.REQUESTER);
+      const requester = (await driverOf(UserRole.REQUESTER)).user;
+      const trip = await tripLeavingSoon(requester, luis.driver);
+      await start(luis.token, trip.id, { odometer: -1, fuelLevel: 50 }).expect(400);
+      await start(luis.token, trip.id, { odometer: 10_010, fuelLevel: 101 }).expect(400);
+      await start(luis.token, trip.id, { odometer: 10_010.5, fuelLevel: 50 }).expect(400);
+      await start(luis.token, trip.id, { odometer: 10_010, fuelLevel: 50 }).expect(200);
+      await finish(luis.token, trip.id, {
+        odometer: 10_020,
+        fuelLevel: 50,
+        fuelAddedLiters: 1.234,
+      }).expect(400);
+      await finish(luis.token, trip.id, {
+        odometer: 10_020,
+        fuelLevel: 50,
+        observations: 'x'.repeat(1001),
+      }).expect(400);
+    });
+
+    it('si cancelan mientras sale, solo una de las dos cosas ocurre', async () => {
+      const luis = await driverOf(UserRole.REQUESTER);
+      const requester = (await driverOf(UserRole.REQUESTER)).user;
+      const trip = await tripLeavingSoon(requester, luis.driver);
+      const [started, cancelled] = await Promise.all([
+        start(luis.token, trip.id, { odometer: 10_000, fuelLevel: 50 }),
+        request(app.getHttpServer())
+          .post(`${api}/reservations/${trip.id}/cancel`)
+          .set(auth(adminToken)),
+      ]);
+      const statuses = [started.status, cancelled.status].sort();
+      // O salió y la cancelación llega tarde (409), o se canceló y ya no hay viaje (404).
+      expect([
+        [200, 409],
+        [200, 404],
+      ]).toContainEqual(statuses);
+      const final = await statusOf(trip.id);
+      expect(final).toBe(started.status === 200 ? 'APPROVED' : 'CANCELLED');
     });
   });
 });

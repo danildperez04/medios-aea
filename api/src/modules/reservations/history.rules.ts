@@ -26,6 +26,8 @@ const record = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 
 /** Ids de medios y conductores que cita una entrada, para buscar sus nombres de una vez. */
+const KM = new Intl.NumberFormat('es-NI');
+
 export function referencedIds(payload: Payload): { resources: string[]; drivers: string[] } {
   const data = record(payload);
   const from = record(data.from);
@@ -84,6 +86,16 @@ export function describeHistoryEntry(
         );
       }
       return changes.length ? changes.join(' ') : null;
+    }
+    case AuditAction.COMPLETE: {
+      // Lo registra quien conduce al llegar (HU-21).
+      const distance = data.distance;
+      const start = data.startOdometer;
+      const end = data.endOdometer;
+      if (typeof distance !== 'number' || typeof start !== 'number' || typeof end !== 'number') {
+        return null;
+      }
+      return `Registró la llegada: ${KM.format(distance)} km recorridos (de ${KM.format(start)} a ${KM.format(end)}).`;
     }
     default:
       return null;
