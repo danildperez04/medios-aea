@@ -1,5 +1,6 @@
 import type { RequestStatus } from '#common/enums/domain.enums.js';
 import type { ReservationAssignment } from '#modules/reservations/entities/reservation-assignment.entity.js';
+import { startableFrom } from './trip-log.rules.js';
 
 /**
  * En qué va un viaje, desde el punto de vista de quien conduce:
@@ -23,9 +24,31 @@ export interface TripView {
   project: { code: string; name: string };
   /** Quién pidió el viaje, con su teléfono para coordinar la salida. */
   requester: { fullName: string; phone: string | null };
-  vehicle: { name: string; identifier: string; passengerCapacity: number | null };
+  vehicle: {
+    name: string;
+    identifier: string;
+    passengerCapacity: number | null;
+    /** Último kilometraje registrado: la salida no puede marcar menos (HU-21). */
+    currentOdometer: number | null;
+  };
+  /** Desde cuándo se puede registrar la salida (HU-21). */
+  startableFrom: Date;
   /** Salida y llegada registradas (HU-21); null mientras no sale. */
-  log: { startedAt: Date; finishedAt: Date | null } | null;
+  log: TripLogView | null;
+}
+
+/** Lo registrado en la bitácora (RF-22, RF-23). */
+export interface TripLogView {
+  startedAt: Date;
+  startOdometer: number;
+  startFuelLevel: number;
+  finishedAt: Date | null;
+  endOdometer: number | null;
+  endFuelLevel: number | null;
+  fuelAddedLiters: number | null;
+  observations: string | null;
+  /** Kilómetros recorridos, cuando ya hay llegada. */
+  distance: number | null;
 }
 
 /**
@@ -51,7 +74,22 @@ export function toTripView(assignment: ReservationAssignment): TripView {
       name: resource.name,
       identifier: resource.vehicle?.plate ?? resource.name,
       passengerCapacity: resource.vehicle?.passengerCapacity ?? null,
+      currentOdometer: resource.vehicle?.currentOdometer ?? null,
     },
-    log: trip ? { startedAt: trip.startedAt, finishedAt: trip.finishedAt } : null,
+    startableFrom: startableFrom(request.startsAt),
+    log: trip
+      ? {
+          startedAt: trip.startedAt,
+          startOdometer: trip.startOdometer,
+          startFuelLevel: trip.startFuelLevel,
+          finishedAt: trip.finishedAt,
+          endOdometer: trip.endOdometer,
+          endFuelLevel: trip.endFuelLevel,
+          // numeric de PostgreSQL llega como texto.
+          fuelAddedLiters: trip.fuelAddedLiters === null ? null : Number(trip.fuelAddedLiters),
+          observations: trip.observations,
+          distance: trip.endOdometer === null ? null : trip.endOdometer - trip.startOdometer,
+        }
+      : null,
   };
 }

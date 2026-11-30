@@ -40,7 +40,14 @@ const trip = (overrides: Partial<Trip> = {}): Trip => ({
   endsAt: '2026-11-19T18:00:00.000Z',
   project: { code: 'PRY-AGUA', name: 'Agua segura' },
   requester: { fullName: 'Ana Martínez', phone: '8888-0001' },
-  vehicle: { name: 'Hilux blanca', identifier: 'M 123-456', passengerCapacity: 4 },
+  vehicle: {
+    name: 'Hilux blanca',
+    identifier: 'M 123-456',
+    passengerCapacity: 4,
+    currentOdometer: 12_500,
+  },
+  // Se puede registrar la salida desde dos horas antes.
+  startableFrom: '2026-11-19T12:00:00.000Z',
   log: null,
   ...overrides,
 });
@@ -59,7 +66,17 @@ const inProgress = trip({
   state: 'IN_PROGRESS',
   startsAt: '2026-11-16T14:00:00.000Z',
   endsAt: '2026-11-16T18:00:00.000Z',
-  log: { startedAt: '2026-11-16T14:05:00.000Z', finishedAt: null },
+  log: {
+    startedAt: '2026-11-16T14:05:00.000Z',
+    startOdometer: 12_500,
+    startFuelLevel: 75,
+    finishedAt: null,
+    endOdometer: null,
+    endFuelLevel: null,
+    fuelAddedLiters: null,
+    observations: null,
+    distance: null,
+  },
 });
 
 type Handler = (path: string) => { status: number; body?: unknown };

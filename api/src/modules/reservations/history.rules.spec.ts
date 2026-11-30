@@ -111,4 +111,16 @@ describe('referencedIds', () => {
     ).toEqual({ resources: ['r1', 'r2'], drivers: ['d1'] });
     expect(referencedIds(null)).toEqual({ resources: [], drivers: [] });
   });
+
+  it('la llegada dice cuántos kilómetros se recorrieron (HU-21)', () => {
+    expect(
+      describeHistoryEntry(
+        AuditAction.COMPLETE,
+        { startOdometer: 12_500, endOdometer: 12_642, distance: 142 },
+        names,
+      ),
+    ).toBe('Registró la llegada: 142 km recorridos (de 12,500 a 12,642).');
+    // Sin datos, como las demás acciones: la etiqueta "Completó" basta.
+    expect(describeHistoryEntry(AuditAction.COMPLETE, null, names)).toBeNull();
+  });
 });

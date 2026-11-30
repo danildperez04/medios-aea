@@ -3,18 +3,28 @@ import {
   ActivityIndicator,
   Linking,
   Pressable,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { formatTripWindow } from '@/lib/managua';
+import { formatMoment, formatTripWindow } from '@/lib/managua';
 import { colors, fonts, spacing, touchTarget, type } from '@/lib/theme';
 import { useMyTrip, type Trip } from './api';
+import { FinishTripForm, StartTripForm, TripLogSummary } from './TripLogForms';
 
-/** Detalle de un viaje que la persona conduce (HU-20). La salida y llegada, en HU-21. */
-export function TripDetailScreen({ reservationId }: { reservationId: string }) {
+/** Detalle de un viaje que la persona conduce (HU-20), con su salida y llegada (HU-21). */
+export function TripDetailScreen({
+  reservationId,
+  now = () => new Date(),
+}: {
+  reservationId: string;
+  /** Hora actual; solo las pruebas la fijan. */
+  now?: () => Date;
+}) {
   const trip = useMyTrip(reservationId);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
@@ -33,26 +43,36 @@ export function TripDetailScreen({ reservationId }: { reservationId: string }) {
           {trip.data ? `Viaje ${trip.data.code}` : 'Viaje'}
         </Text>
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
-        {trip.isLoading ? <ActivityIndicator accessibilityLabel="Cargando viaje" /> : null}
-        {trip.error ? (
-          <View style={styles.alert} accessibilityRole="alert">
-            <Text style={styles.alertText}>{trip.error.message}</Text>
-          </View>
-        ) : null}
-        {trip.data ? <Detail trip={trip.data} /> : null}
-      </ScrollView>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {trip.isLoading ? <ActivityIndicator accessibilityLabel="Cargando viaje" /> : null}
+          {trip.error ? (
+            <View style={styles.alert} accessibilityRole="alert">
+              <Text style={styles.alertText}>{trip.error.message}</Text>
+            </View>
+          ) : null}
+          {trip.data ? <Detail trip={trip.data} now={now()} /> : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-function Detail({ trip }: { trip: Trip }) {
+function Detail({ trip, now }: { trip: Trip; now: Date }) {
   const phone = trip.requester.phone;
   return (
     <View>
       {trip.state === 'IN_PROGRESS' ? (
         <View style={styles.notice}>
           <Text style={styles.body}>Viaje en curso: falta registrar la llegada.</Text>
+        </View>
+      ) : null}
+      {trip.state === 'FINISHED' ? (
+        <View style={styles.notice}>
+          <Text style={styles.body}>Viaje terminado.</Text>
         </View>
       ) : null}
       <Text style={styles.destination}>{trip.destination}</Text>
@@ -78,8 +98,32 @@ function Detail({ trip }: { trip: Trip }) {
           <Text style={styles.callText}>Llamar · {phone}</Text>
         </Pressable>
       ) : null}
+
+      <TripLogSection trip={trip} now={now} />
     </View>
   );
+}
+
+/** Salida y llegada (HU-21), según en qué va el viaje. */
+function TripLogSection({ trip, now }: { trip: Trip; now: Date }) {
+  if (trip.log) {
+    return (
+      <View>
+        <TripLogSummary log={trip.log} />
+        {trip.state === 'IN_PROGRESS' ? <FinishTripForm trip={trip} log={trip.log} /> : null}
+      </View>
+    );
+  }
+  if (now < new Date(trip.startableFrom)) {
+    return (
+      <View style={styles.notice}>
+        <Text style={styles.body}>
+          Podrás registrar la salida desde el {formatMoment(trip.startableFrom)}.
+        </Text>
+      </View>
+    );
+  }
+  return <StartTripForm trip={trip} />;
 }
 
 function Field({ label, children }: { label: string; children: string }) {
@@ -93,6 +137,7 @@ function Field({ label, children }: { label: string; children: string }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.blanco },
+  flex: { flex: 1 },
   header: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,

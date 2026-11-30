@@ -122,7 +122,14 @@ Las pantallas de quien solicita (nueva solicitud, mis solicitudes, avisos) está
 Sprint 4. "Mis viajes" (HU-20) depende de estar asignado como conductor, no del rol (RN-16,
 ADR 0004): un técnico o la coordinación lo ven sobre sus solicitudes cuando conducen
 algún viaje, y un chofer de planta solo ve sus viajes. Los avisos para quien conduce
-llevan `audience: DRIVER` y abren el viaje. La salida y la llegada llegan con HU-21.
+llevan `audience: DRIVER` y abren el viaje.
+
+**Bitácora (HU-21).** Quien conduce registra la salida (km y combustible, desde 2 horas
+antes de la hora prevista) y la llegada (km, combustible, litros cargados y
+observaciones) en `/trips/mine/:reservationId/start` y `/finish`. Bloquea la solicitud y
+después el vehículo, el mismo orden que el resto: una cancelación o una reasignación
+simultánea espera y ve el viaje iniciado. Al llegar, el vehículo toma el km nuevo (nunca
+uno menor) y la solicitud pasa a `COMPLETED`.
 
 **Avisos (HU-19).** Cada aviso se escribe en `notification` dentro de la transacción que
 lo origina y nace `PENDING`. `PushDispatcher` los envía a Expo después de confirmarse:
