@@ -1,6 +1,6 @@
 # Sistema de Diseño — Medios AeA
 
-**Versión:** 1.0.0
+**Versión:** 1.1.0
 **Fecha:** 18 de octubre de 2026
 **Fuente:** _Brandbook resumido AEA_ (manual de marca de Ayuda en Acción)
 
@@ -75,14 +75,15 @@ texto general de la interfaz debe asumir que un medio es un vehículo.
 
 ## 4. Componentes de marca (web: `web/src/design-system/ui`)
 
-| Componente    | Qué es                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BrandLockup` | Ayuda en Acción \| Medios. Usa `public/brand/logo-aea.svg` si existe; si no, texto.                                                                                                                                                                                                                                                                                                     |
-| `ResourceTag` | Identificador de cualquier medio: placa o código en DM Mono + nombre. `layout="stacked"` para columnas angostas.                                                                                                                                                                                                                                                                        |
-| `AgendaBoard` | **El elemento distintivo.** Una fila por medio, tiempo en horizontal, fondo crema y filetes del manual. Estados: asignado (verde), en curso (naranja), pendiente (amarillo con trama), no disponible (gris con trama), línea de "ahora" (naranja fuerte). Con `days={7}` muestra la semana: una columna por día con la misma franja horaria. `AgendaLegend` explica los colores debajo. |
-| `StatusBadge` | Estado de una solicitud: relleno para lo que pide atención, solo borde para lo cerrado.                                                                                                                                                                                                                                                                                                 |
-| `ActiveBadge` | Activo / inactivo con texto, nunca solo color.                                                                                                                                                                                                                                                                                                                                          |
-| `DataTable`   | Tabla con encabezado crema; en pantallas angostas se convierte en lista. Sin scroll horizontal de página.                                                                                                                                                                                                                                                                               |
+| Componente       | Qué es                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BrandLockup`    | Ayuda en Acción \| Medios. Usa `public/brand/logo-aea.svg` si existe; si no, texto.                                                                                                                                                                                                                                                                                                     |
+| `ResourceTag`    | Identificador de cualquier medio: placa o código en DM Mono + nombre. `layout="stacked"` para columnas angostas.                                                                                                                                                                                                                                                                        |
+| `AgendaBoard`    | **El elemento distintivo.** Una fila por medio, tiempo en horizontal, fondo crema y filetes del manual. Estados: asignado (verde), en curso (naranja), pendiente (amarillo con trama), no disponible (gris con trama), línea de "ahora" (naranja fuerte). Con `days={7}` muestra la semana: una columna por día con la misma franja horaria. `AgendaLegend` explica los colores debajo. |
+| `StatusBadge`    | Estado de una solicitud: relleno para lo que pide atención, solo borde para lo cerrado.                                                                                                                                                                                                                                                                                                 |
+| `ActiveBadge`    | Activo / inactivo con texto, nunca solo color.                                                                                                                                                                                                                                                                                                                                          |
+| `OccupancyLabel` | Qué hace un vehículo ahora (columna "Ahora" de Vehículos): "En viaje hasta 14:00" y "En viaje, debía volver 08:00" (naranja, como en curso), "Reservado hasta / desde" (verde lleno o solo borde), "Bloqueado hasta" (gris) y "Libre". Siempre con texto. Distinto del estado del vehículo, que es administrativo: "En servicio" (no "Disponible"), "En mantenimiento", "Dado de baja". |
+| `DataTable`      | Tabla con encabezado crema; en pantallas angostas se convierte en lista. Sin scroll horizontal de página.                                                                                                                                                                                                                                                                               |
 
 ## 5. Principios
 
@@ -105,6 +106,7 @@ texto general de la interfaz debe asumir que un medio es un vehículo.
 
 ## Historial
 
-| Versión | Fecha       | Autor        | Cambio                                |
-| ------- | ----------- | ------------ | ------------------------------------- |
-| 1.0.0   | 18 oct 2026 | Danild Pérez | Creación a partir del manual de marca |
+| Versión | Fecha       | Autor        | Cambio                                                                 |
+| ------- | ----------- | ------------ | ---------------------------------------------------------------------- |
+| 1.0.0   | 18 oct 2026 | Danild Pérez | Creación a partir del manual de marca                                  |
+| 1.1.0   | 1 dic 2026  | Danild Pérez | Columna "Ahora" de Vehículos (`OccupancyLabel`) y estado "En servicio" |
