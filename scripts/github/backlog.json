@@ -326,7 +326,7 @@
       "title": "Tarea: configurar EAS y las credenciales para probar el push en un teléfono",
       "body": "**Por qué:** HU-19 dejó listos la bandeja, el registro del teléfono y el envío push, pero el push no se probó en un teléfono. Faltan tres cosas fuera del código: la app no pide el token push sin el `projectId` de EAS, Android no recibe push sin las credenciales de Firebase (FCM), y en Android el push remoto no funciona en Expo Go desde el SDK 53.\n\n**Qué hacer** (`docs/11-guia-despliegue.md` §5.1):\n\n1. En `mobile/`: `npx eas-cli@latest login` y `npx eas-cli@latest init`, que agrega el `projectId` a la configuración.\n2. Crear el proyecto en Firebase y cargar la clave de FCM en EAS con `npx eas-cli@latest credentials`. La clave se guarda en EAS, **nunca en el repositorio**.\n3. Compilar un development build (`npx eas-cli@latest build -p android --profile development`) e instalarlo en un teléfono.\n4. Si la cuenta de Expo activa \"Enhanced Security for Push Notifications\", poner `EXPO_ACCESS_TOKEN` en `.env.production` (secreto, fuera del repositorio).\n\nConviene hacerlo después de actualizar a Expo SDK 58 (#73), para no compilar dos veces.\n\n## Hecha cuando\n\n- [ ] El teléfono queda registrado en `user_device` al iniciar sesión\n- [ ] Aprobar, rechazar y reasignar desde el panel llega como push en segundos, con la app cerrada y abierta\n- [ ] Tocar el push abre la solicitud y marca el aviso como leído\n- [ ] Cerrar sesión en la app deja de enviar avisos a ese teléfono\n- [ ] Ninguna credencial quedó en el repositorio (gitleaks en verde)\n- [ ] `docs/11` actualizado con lo que haya cambiado del proceso",
       "labels": ["tipo:tarea", "área:móvil", "área:infra", "prioridad:must"],
-      "milestone": "Sprint 4"
+      "milestone": "Sprint 6"
     },
     {
       "key": "T-MOBILE-BUILD-DEPS",
@@ -334,6 +334,34 @@
       "body": "**Por qué:** desde el 1/12/2026 el chequeo `Dependencias (pnpm audit)` falla en todos los PR por avisos nuevos en paquetes que traen Expo y React Native para compilar la app (`cross-spawn`, `ws`, `terser`, `node-forge`). No llegan a la API ni al panel, pero mientras sigan el CI sale en rojo. Dependabot no puede subirlos porque Expo y React Native fijan esas versiones dentro de sus propios paquetes.\n\n**Qué hacer:**\n\n1. Forzar las versiones corregidas con `overrides` en `pnpm-workspace.yaml`, respetando la versión mayor que pide cada paquete.\n2. Comprobar que la app sigue pasando lint, tipos y pruebas, y que Metro arranca.\n3. Actualizar `SECURITY.md` §4 con los overrides vigentes y cuándo quitarlos.\n\n## Hecha cuando\n\n- [ ] `pnpm audit --prod --audit-level high` pasa\n- [ ] La app pasa `pnpm lint`, `pnpm typecheck` y `pnpm test`\n- [ ] `SECURITY.md` §4 explica cada override y cuándo se quita",
       "labels": ["tipo:deuda", "área:móvil", "área:infra", "prioridad:must"],
       "milestone": "Sprint 5"
+    },
+    {
+      "key": "T-WEB-FLAKY-LOAD",
+      "title": "Tarea: estabilizar las pruebas del panel cuando corren junto a la API y la app",
+      "body": "**Por qué:** con `pnpm test` (los tres proyectos en paralelo) a veces fallan pruebas del panel en archivos que no cambiaron: `ChangePasswordDialog`, `BookDialog`, `RejectDialog`, `RequestsView` y `UsersView`. Solas pasan siempre. Es el mismo síntoma que #100 resolvió para `BookDialog`: bajo carga, la prueba pasa su tiempo límite mientras espera al formulario o a la tabla. En el CI puede poner en rojo un PR sin que haya nada roto.\n\n**Qué hacer:**\n\n1. Reproducir con `pnpm test` varias veces seguidas, o limitando la CPU, y anotar qué pruebas fallan y con qué error.\n2. Aplicar a cada una la corrección de #100: esperar al elemento con `findBy…` en vez de pasos con tiempo fijo, y escribir con `user.type` solo donde haga falta.\n3. Si después sigue fallando, subir el `testTimeout` del panel con una nota del motivo, nunca como primera opción.\n\n## Hecha cuando\n\n- [ ] Cinco corridas seguidas de `pnpm test` pasan sin fallos del panel\n- [ ] Cada prueba corregida espera a la interfaz, no a un tiempo fijo",
+      "labels": ["tipo:deuda", "área:web", "prioridad:should"],
+      "milestone": "Sprint 5"
+    },
+    {
+      "key": "T-TRIP-OFFLINE",
+      "title": "Tarea: registrar salida y llegada sin señal y enviarlas al recuperarla",
+      "body": "**Por qué:** quien conduce registra la salida y la llegada (HU-21) desde el teléfono, muchas veces en el campo y sin señal. Hoy, si no hay conexión, el registro falla y hay que acordarse de repetirlo después: la llegada se pierde, el vehículo sigue \"En viaje\" en el panel y la solicitud no pasa a `COMPLETED`.\n\n**Qué hacer:**\n\n1. En la app, si no hay señal, guardar el registro en el teléfono con la hora en que se hizo y mostrarlo como \"Pendiente de enviar\".\n2. Enviarlo solo cuando vuelva la señal, o al abrir la app, en orden (primero la salida, después la llegada).\n3. En la API, aceptar la hora en que se registró en el teléfono (con un margen razonable) y que repetir el mismo envío no cree un segundo registro.\n4. Si el servidor rechaza el registro (por ejemplo, porque cancelaron el viaje), avisar en la app y no reintentar.\n\n## Hecha cuando\n\n- [ ] Sin señal, la salida y la llegada quedan guardadas en el teléfono y se ven como pendientes\n- [ ] Al recuperar la señal se envían solas y el panel muestra la hora real del registro\n- [ ] Enviar dos veces el mismo registro no lo duplica (prueba e2e)\n- [ ] Un rechazo del servidor se explica en la app y no se reintenta",
+      "labels": ["tipo:tarea", "área:móvil", "área:api", "prioridad:should"],
+      "milestone": "Sprint 6"
+    },
+    {
+      "key": "T-TRIP-LOG-FIX",
+      "title": "Tarea: corregir desde el panel un km mal registrado en la bitácora",
+      "body": "**Por qué:** el km de un vehículo nunca retrocede (HU-21). Si alguien registra mal la llegada (por ejemplo, 126,420 en vez de 12,642), el vehículo queda con ese km y la siguiente salida exige un número imposible. Hoy solo se arregla editando la base de datos, y los reportes (HU-22) sumarían esa distancia.\n\n**Qué hacer:**\n\n1. En el panel, desde el detalle o el historial de un viaje `COMPLETED`, permitir a la coordinación (ADMIN) corregir el km de salida o llegada con un motivo obligatorio.\n2. En la API, validar RN-11 (llegada ≥ salida) con los valores nuevos y recalcular el km actual del vehículo a partir de su último viaje registrado.\n3. Dejar en `audit_log` el antes, el después, el motivo y quién lo corrigió, y mostrarlo en el historial de la solicitud.\n\n## Hecha cuando\n\n- [ ] La coordinación corrige un km con motivo y el historial lo muestra\n- [ ] El km del vehículo se recalcula y la siguiente salida se puede registrar\n- [ ] Solo ADMIN puede corregir; quien conduce no (prueba e2e)",
+      "labels": ["tipo:tarea", "área:web", "área:api", "prioridad:should"],
+      "milestone": "Sprint 6"
+    },
+    {
+      "key": "T-SESSION-CLEANUP",
+      "title": "Tarea: borrar periódicamente las sesiones vencidas",
+      "body": "**Por qué:** cada renovación de sesión crea una fila en `refresh_token` (HU-28 rota el token en cada uso) y las vencidas o cerradas nunca se borran. Con varias personas usando la app todos los días, la tabla crece sin límite y las consultas de sesión se vuelven más lentas.\n\n**Qué hacer:**\n\n1. Una tarea programada en la API (por ejemplo, una vez al día) que borre las filas de `refresh_token` vencidas o cerradas hace más de unos días, dejando un margen para investigar un incidente reciente.\n2. Que corra en una sola instancia aunque haya varias réplicas de la API (por ejemplo, con un lock de PostgreSQL).\n3. Documentar el plazo en `docs/14` y en ADR 0003.\n\n## Hecha cuando\n\n- [ ] Las sesiones vencidas o cerradas se borran solas pasado el plazo\n- [ ] Las sesiones vigentes no se tocan (prueba e2e)\n- [ ] El plazo está documentado",
+      "labels": ["tipo:deuda", "área:api", "prioridad:could"],
+      "milestone": "Sprint 6"
     }
   ]
 }

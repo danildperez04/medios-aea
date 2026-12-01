@@ -1,7 +1,7 @@
 # Estado del Proyecto — Medios AeA
 
-**Última actualización:** 18 de noviembre de 2026
-**Versión publicada:** `0.4.0` (etiqueta `v0.4.0`; ver `CHANGELOG.md`)
+**Última actualización:** 1 de diciembre de 2026
+**Versión publicada:** `0.5.0` (etiqueta `v0.5.0`; ver `CHANGELOG.md`)
 
 ## Resumen
 
@@ -12,12 +12,13 @@
 | Sprint 2 — Flota y disponibilidad (+ despliegue, DTO, diseño) | TERMINADO                                          | `v0.3.0`          |
 | Revisión de DevOps, calidad, seguridad y proceso              | TERMINADO (PR #8–#13)                              | `v0.4.0`          |
 | Sprint 3 — Solicitudes y aprobación                           | TERMINADO                                          | `v0.4.0`          |
-| Sprint 4 — App móvil del solicitante y sesiones               | HISTORIAS TERMINADAS (faltan #73 y probar el push) | `0.5.0` al cerrar |
+| Sprint 4 — App móvil del solicitante y sesiones               | TERMINADO (el push en un teléfono, en el Sprint 6) | `v0.5.0`          |
+| Sprint 5 — Bitácora, reportes y dashboard                     | EN CURSO (HU-20 y HU-21 terminadas)                | `0.6.0` al cerrar |
 
 La `v0.4.0` (16/11/2026) reúne la revisión de DevOps y todo el Sprint 3. Se publicó sin
 imágenes de Docker: el escaneo del release encontró una vulnerabilidad crítica corregida
 en un paquete de Alpine. #116 aplica los parches del sistema al construir; las imágenes
-salen con la `0.5.0` (PR de release #118).
+salieron con la `v0.5.0` (PR de release #118).
 
 ---
 
@@ -247,7 +248,7 @@ Hecha el 18/10/2026 sobre todo el repositorio. PR independientes desde `develop`
 | 4   | `docs/process-and-review`  | Plantillas de issues, `CONTRIBUTING.md`, guía de revisión, ADR, proceso con GitHub Issues/Projects                                                                                                                          |
 | 5   | `chore/github-setup`       | Script de configuración de GitHub (etiquetas, milestones, issues, protección de ramas, tablero)                                                                                                                             |
 
-## Sprint 4 — App móvil del solicitante y sesiones · HISTORIAS TERMINADAS
+## Sprint 4 — App móvil del solicitante y sesiones · TERMINADO
 
 | Historia                              | PR   | Estado    |
 | ------------------------------------- | ---- | --------- |
@@ -285,9 +286,9 @@ coordinación.
 HU-19: bandeja de avisos (`GET /notifications`, no leídos, marcar leído) y envío push por
 Expo. La tabla `notification` hace de cola: `PushDispatcher` envía los pendientes después
 de confirmarse, reintenta y olvida los teléfonos donde ya no está la app. Cerrar sesión,
-cerrar las sesiones desde el panel o cambiar la contraseña olvidan los teléfonos. Falta
-probar el push en un teléfono (tarea `T-PUSH-SETUP` del backlog: `eas init`,
-credenciales de FCM y un development build).
+cerrar las sesiones desde el panel o cambiar la contraseña olvidan los teléfonos. Probar el
+push en un teléfono (#135: `eas init`, credenciales de FCM y un development build) pasó
+al Sprint 6, junto con el despliegue.
 
 ### Correcciones y tareas del sprint
 
@@ -307,14 +308,56 @@ credenciales de FCM y un development build).
 | web       | ✓    | ✓         | 89                      |
 | mobile    | ✓    | ✓         | 86                      |
 
+## Sprint 5 — Bitácora, reportes y dashboard · EN CURSO
+
+| Historia o tarea                              | PR   | Estado    |
+| --------------------------------------------- | ---- | --------- |
+| #73 Actualizar la app a Expo SDK 58           | #134 | TERMINADO |
+| HU-20 Mis viajes de hoy y próximos            | #132 | TERMINADO |
+| #95 Dividir `reservations.service.ts`         | #138 | TERMINADO |
+| HU-21 Registrar salida y llegada              | #141 | TERMINADO |
+| #125 Qué hace cada vehículo ahora             | #142 | TERMINADO |
+| #143 Dependencias de compilación de la app    | #144 | TERMINADO |
+| #126 Una sola forma de marcar mantenimiento   | —    | PENDIENTE |
+| HU-22 Reportes de uso por proyecto y vehículo | —    | PENDIENTE |
+| HU-23 Dashboard                               | —    | PENDIENTE |
+
+HU-20: quien conduce ve en la app sus viajes de hoy y los próximos, tenga el rol que
+tenga (ADR 0004, RN-16), con el detalle de cada uno.
+
+#95: `reservations.service.ts` se dividió en `AssignmentChecker` (choques y locks de medio
+y conductor), `ReservationNotices`, `RequestParties` y `ReservationQueries`.
+
+HU-21: desde el detalle del viaje, la salida se registra desde 2 horas antes de la hora
+prevista, con km (no menor que el del vehículo) y combustible; la llegada, con km (RN-11),
+combustible, litros cargados y observaciones. Al llegar, el km del vehículo se actualiza,
+la solicitud pasa a `COMPLETED` (RN-12), queda en `audit_log` y se avisa a quien pidió. El
+historial del panel muestra los km recorridos.
+
+#125: la columna "Ahora" de Vehículos dice si cada uno está en viaje, bloqueado,
+reservado o libre, con la hora de Managua; distingue un viaje reservado sin salida
+registrada. El estado `AVAILABLE` se llama "En servicio".
+
+#143: `pnpm-workspace.yaml` fuerza con `overrides` las versiones corregidas de
+`cross-spawn`, `ws`, `terser` y `node-forge`, que Expo y React Native fijan para compilar
+la app (`SECURITY.md` §4).
+
+### Verificación
+
+| Workspace | Lint | Typecheck | Pruebas                 |
+| --------- | ---- | --------- | ----------------------- |
+| api       | ✓    | ✓         | 195 unitarias · 198 e2e |
+| web       | ✓    | ✓         | 93                      |
+| mobile    | ✓    | ✓         | 110                     |
+
 ## Siguiente
 
-**Para cerrar el Sprint 4** (`docs/05` §3.5): actualizar a Expo SDK 58 (#73), probar el
-push en un teléfono (`T-PUSH-SETUP`; su issue se crea con `pnpm github:setup --only issues`), mergear el PR de release `0.5.0` (#118) y hacer públicos los
-paquetes de GHCR cuando salgan las imágenes (#33).
+**Sprint 5:** primero #126 (una sola forma de marcar mantenimiento), porque HU-23
+(dashboard) la usa; HU-22 (reportes) no depende de ella. Después, las tareas de calidad del
+sprint: las pruebas del panel que fallan bajo carga, la cobertura del panel (#31) y una
+sola definición de la configuración de la API (#99).
 
-**Sprint 5 — bitácora y reportes:** HU-20 y HU-21 (los viajes de quien conduce, tenga el
-rol que tenga: ADR 0004, RN-16), HU-22 (reportes) y HU-23 (dashboard). `reservations.service.ts` ya está dividido (#95):
-`AssignmentChecker`, que valida choques y bloquea medio y conductor, queda listo para la
-bitácora. Tareas previas: la ocupación actual en Vehículos (#125, con HU-21) y una sola
-forma de marcar mantenimiento (#126, antes de HU-23).
+**Sprint 6 — despliegue y UAT:** HU-24 y HU-25. Con el despliegue van probar el push en
+un teléfono (#135) y hacer públicos los paquetes de GHCR (#33). También quedan en el
+sprint registrar la bitácora sin señal, corregir un km mal registrado desde el panel,
+borrar las sesiones vencidas y revisar los avisos moderados de Expo (#32).
