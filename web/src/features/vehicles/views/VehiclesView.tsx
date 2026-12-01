@@ -15,6 +15,7 @@ import {
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { formatKm } from '@/shared/lib/format';
 import { BlackoutsDialog } from '../components/BlackoutsDialog';
+import { OccupancyLabel } from '../components/OccupancyLabel';
 import { ResourceStatusBadge } from '../components/ResourceStatusBadge';
 import { VehicleFormDialog } from '../components/VehicleFormDialog';
 import { FUEL_LABELS } from '../schemas/vehicle.schema';
@@ -94,6 +95,7 @@ export function VehiclesView() {
       ),
     },
     { key: 'status', header: 'Estado', render: (v) => <ResourceStatusBadge status={v.status} /> },
+    { key: 'now', header: 'Ahora', render: (v) => <OccupancyLabel occupancy={v.occupancy} /> },
     {
       key: 'actions',
       header: '',
@@ -199,7 +201,7 @@ export function VehiclesView() {
           sx={{ minWidth: 200 }}
         >
           <MenuItem value="ACTIVE">En servicio</MenuItem>
-          <MenuItem value="AVAILABLE">Disponibles</MenuItem>
+          <MenuItem value="AVAILABLE">En servicio</MenuItem>
           <MenuItem value="MAINTENANCE">En mantenimiento</MenuItem>
           <MenuItem value="INACTIVE">Dados de baja</MenuItem>
         </TextField>
