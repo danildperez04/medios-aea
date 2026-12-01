@@ -8,13 +8,15 @@ import {
 import { InjectDataSource, getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource, Not, Repository } from 'typeorm';
 import { PaginatedResponse } from '#common/dto/pagination.dto.js';
-import { ResourceStatus, ResourceType } from '#common/enums/domain.enums.js';
+import { RequestStatus, ResourceStatus, ResourceType } from '#common/enums/domain.enums.js';
+import { calendarDateIn } from '#common/utils/calendar.js';
 import type { CreateVehicleDto } from './dto/create-vehicle.dto.js';
 import type { UpdateVehicleDto } from './dto/update-vehicle.dto.js';
 import type { VehicleFiltersDto } from './dto/vehicle-filters.dto.js';
 import { Resource } from './entities/resource.entity.js';
 import { Vehicle } from './entities/vehicle.entity.js';
 import { toVehicleView, type VehicleView } from './vehicle.view.js';
+import { occupancyOf, type Occupancy, type TripFact } from './vehicle-occupancy.rules.js';
 
 /**
  * Vehículos (RF-06, HU-05). Cada vehículo es un `resource` de tipo VEHICLE más su
@@ -53,8 +55,11 @@ export class VehiclesService {
       .skip((page - 1) * limit)
       .take(limit)
       .getManyAndCount();
+    const occupancy = await this.occupancyFor(rows.map((vehicle) => vehicle.resourceId));
     return new PaginatedResponse(
-      rows.map((vehicle) => toVehicleView(vehicle.resource, vehicle)),
+      rows.map((vehicle) =>
+        toVehicleView(vehicle.resource, vehicle, occupancy.get(vehicle.resourceId)),
+      ),
       total,
       page,
       limit,
@@ -67,7 +72,67 @@ export class VehiclesService {
       relations: { resource: true },
     });
     if (!vehicle) throw new NotFoundException('El vehículo no existe.');
-    return toVehicleView(vehicle.resource, vehicle);
+    const occupancy = await this.occupancyFor([vehicle.resourceId]);
+    return toVehicleView(vehicle.resource, vehicle, occupancy.get(vehicle.resourceId));
+  }
+
+  /**
+   * Ocupación actual de cada vehículo (#125), con dos consultas para toda la página: los
+   * viajes aprobados que siguen en curso o que tocan lo que queda del día en Managua, y
+   * los bloqueos vigentes. Las reglas están en `vehicle-occupancy.rules.ts`.
+   */
+  private async occupancyFor(
+    resourceIds: string[],
+    now: Date = new Date(),
+  ): Promise<Map<string, Occupancy>> {
+    const result = new Map<string, Occupancy>();
+    if (!resourceIds.length) return result;
+    const endOfToday = new Date(`${calendarDateIn(now)}T00:00:00-06:00`);
+    endOfToday.setTime(endOfToday.getTime() + 86_400_000);
+
+    const trips = await this.dataSource.query<
+      { resource_id: string; code: string; starts_at: Date; ends_at: Date; started: boolean }[]
+    >(
+      `SELECT a.resource_id, r.code, lower(a.period) AS starts_at, upper(a.period) AS ends_at,
+              (t.id IS NOT NULL) AS started
+         FROM reservation_assignment a
+         JOIN reservation_request r ON r.id = a.request_id
+         LEFT JOIN trip_log t ON t.assignment_id = a.id
+        WHERE a.active
+          AND r.status = $4
+          AND a.resource_id = ANY($1::uuid[])
+          AND ((t.id IS NOT NULL AND t.finished_at IS NULL)
+               OR (t.id IS NULL AND upper(a.period) > $2 AND lower(a.period) < $3))
+        ORDER BY lower(a.period)`,
+      [resourceIds, now, endOfToday, RequestStatus.APPROVED],
+    );
+    const blackouts = await this.dataSource.query<{ resource_id: string; ends_at: Date }[]>(
+      `SELECT resource_id, upper(period) AS ends_at
+         FROM blackout
+        WHERE resource_id = ANY($1::uuid[]) AND period @> $2::timestamptz
+        ORDER BY upper(period) DESC`,
+      [resourceIds, now],
+    );
+
+    for (const id of resourceIds) {
+      const facts: TripFact[] = trips
+        .filter((trip) => trip.resource_id === id)
+        .map((trip) => ({
+          code: trip.code,
+          startsAt: new Date(trip.starts_at),
+          endsAt: new Date(trip.ends_at),
+          started: trip.started,
+        }));
+      const blackout = blackouts.find((row) => row.resource_id === id);
+      result.set(
+        id,
+        occupancyOf(
+          { trips: facts, blockedUntil: blackout ? new Date(blackout.ends_at) : null },
+          now,
+        ),
+      );
+    }
+    return result;
   }
 
   async create(dto: CreateVehicleDto): Promise<VehicleView> {
