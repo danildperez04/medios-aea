@@ -42,9 +42,28 @@ Las cuatro que hubo se quitaron con la actualización a Expo SDK 58 (#73):
 | GHSA-vfj7-8cjw-p6xm | braces               | GitHub retiró el aviso el 23/10/2026                         |
 | GHSA-fc5q-39xc-vjpf | picomatch            | GitHub retiró el aviso el 18/11/2026                         |
 
-Quedan visibles, sin bloquear (`--audit-level high`), avisos moderados y bajos de las
-herramientas de compilación de la app móvil: `node-forge` (cuatro), `glob` y `minimatch`.
-No llegan a la API ni al panel. Se revisan en #32.
+### Versiones forzadas (`overrides`)
+
+Expo y React Native fijan, dentro de sus propios paquetes, versiones de herramientas de
+compilación de la app que quedaron con avisos publicados el 1/12/2026. Dependabot no
+puede subirlas, así que `pnpm-workspace.yaml` (`overrides`) fuerza la versión corregida
+sin salir de la versión mayor que pide cada paquete:
+
+| Paquete       | Versión forzada | Lo trae                              |
+| ------------- | --------------- | ------------------------------------ |
+| `cross-spawn` | ≥ 7.1.0         | `@react-native/debugger-shell`       |
+| `ws` 7        | ≥ 7.5.14        | `@react-native/dev-middleware`       |
+| `ws` 8        | ≥ 8.23.1        | `@expo/cli`                          |
+| `terser`      | ≥ 5.51.4        | Metro (`metro-minify-terser`) y Vite |
+| `node-forge`  | ≥ 1.4.4         | `@expo/cli`                          |
+
+Ninguno llega a la API ni al panel en producción. Cada override se quita cuando Expo o
+React Native traigan por sí mismos una versión corregida: se revisa en cada actualización
+del SDK de Expo, comprobando con `pnpm why <paquete>` que el resultado no cambie sin él.
+
+Quedan visibles, sin bloquear (`--audit-level high`), avisos moderados de las
+herramientas de prueba de la app móvil: `glob` y `minimatch`, que trae Jest. No llegan a
+la API ni al panel. Se revisan en #32.
 
 ## 5. Medidas en la aplicación
 
