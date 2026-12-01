@@ -18,6 +18,20 @@ export interface Vehicle {
   passengerCapacity: number;
   fuelType: FuelType;
   currentOdometer: number;
+  /** Qué hace ahora mismo, calculado por la API con la hora de Managua (#125). */
+  occupancy: Occupancy;
+}
+
+export type OccupancyState = 'IN_TRIP' | 'BLOCKED' | 'BOOKED_NOW' | 'BOOKED_LATER' | 'FREE';
+
+export interface Occupancy {
+  state: OccupancyState;
+  /** Desde cuándo: solo `BOOKED_LATER`. */
+  from: string | null;
+  /** Regreso previsto del viaje o fin del bloqueo. */
+  until: string | null;
+  /** Código de la solicitud, cuando es un viaje. */
+  code: string | null;
 }
 
 export interface VehicleInput {
