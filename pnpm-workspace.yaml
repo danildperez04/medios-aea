@@ -16,5 +16,14 @@ allowBuilds:
 minimumReleaseAge: 0
 minimumReleaseAgeStrict: false
 
+# Versiones corregidas de paquetes que Expo y React Native fijan para compilar la app.
+# Motivo y cuándo quitarlas: SECURITY.md §4.
+overrides:
+  'cross-spawn@>=7.0.0 <7.1.0': ^7.1.0
+  'node-forge@<1.4.4': ^1.4.4
+  'terser@>=5.0.0 <5.51.3': ^5.51.4
+  'ws@>=7.0.0 <7.5.14': ^7.5.14
+  'ws@>=8.0.0 <8.23.0': ^8.23.1
+
 # Excepciones de auditoría (pnpm audit): hoy ninguna. Si hiciera falta una, va en
 # `auditConfig.ignoreGhsas` con su motivo y su fecha de revisión en SECURITY.md §4.
