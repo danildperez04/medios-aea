@@ -4,6 +4,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { ApiError } from '@/app/services/api';
 import { AgendaBoard, FormError } from '@/design-system/ui';
 import { useDrivers } from '@/features/drivers/services/drivers.service';
+import { useVehiclesInMaintenance } from '@/features/vehicles/services/vehicles.service';
 import { formatDate, formatLongDate, managuaDayRange } from '@/shared/lib/format';
 import { useAgenda } from '@/features/agenda/services/agenda.service';
 
@@ -16,12 +17,13 @@ export function DashboardView() {
   const range = useMemo(() => managuaDayRange(today), [today]);
   const agenda = useAgenda(range);
   const expiring = useDrivers({ page: 1, limit: 5, isActive: true, expiringWithinDays: 30 });
+  // Fuera de servicio o con un bloqueo de mantenimiento hoy: la misma cuenta que la API
+  // usa en todos lados (ADR 0005).
+  const maintenance = useVehiclesInMaintenance();
 
   const rows = agenda.data ?? [];
   const inService = rows.length;
-  const inMaintenance = rows.filter((row) =>
-    row.blocks.some((block) => block.state === 'UNAVAILABLE' && block.id.startsWith('status-')),
-  ).length;
+  const inMaintenance = maintenance.data?.length ?? 0;
 
   return (
     <>

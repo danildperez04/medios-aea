@@ -92,6 +92,12 @@ export function BlackoutsDialog({ vehicle, onClose }: BlackoutsDialogProps) {
           </Box>
         ) : null}
 
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: '62ch' }}>
+          Un bloqueo saca el vehículo de servicio entre dos fechas, por ejemplo el taller de lunes a
+          miércoles. Si sale de servicio sin fecha de regreso, ponlo fuera de servicio desde la
+          tabla de vehículos.
+        </Typography>
+
         <Typography sx={{ fontWeight: 600 }}>Próximos</Typography>
         {items.length === 0 ? (
           <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>

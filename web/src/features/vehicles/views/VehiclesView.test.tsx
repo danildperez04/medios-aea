@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Occupancy, Vehicle } from '../services/vehicles.service';
 
@@ -66,5 +67,31 @@ describe('VehiclesView: columna "Ahora" (#125)', () => {
     const prado = screen.getByText('Prado').closest('tr') as HTMLElement;
     expect(within(prado).getByText('Libre')).toBeVisible();
     expect(screen.getByRole('columnheader', { name: 'Ahora' })).toBeVisible();
+  });
+});
+
+describe('VehiclesView: fuera de servicio y bloqueos (#126)', () => {
+  beforeEach(() => get.mockReset());
+
+  it('un vehículo sin fecha de regreso se ve "Fuera de servicio" y se puede volver a poner', async () => {
+    renderView([{ ...vehicle('1', 'Hilux blanca', {}), status: 'MAINTENANCE' }]);
+
+    const hilux = (await screen.findByText('Hilux blanca')).closest('tr') as HTMLElement;
+    expect(within(hilux).getByText('Fuera de servicio')).toBeVisible();
+    expect(
+      within(hilux).getByRole('button', { name: 'Volver a poner en servicio Hilux blanca' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('el botón explica cuándo usar un bloqueo en vez de sacarlo de servicio', async () => {
+    renderView([vehicle('2', 'Prado', {})]);
+
+    const button = await screen.findByRole('button', { name: 'Poner fuera de servicio Prado' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+
+    await userEvent.hover(button);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Poner fuera de servicio, sin fecha de regreso. Si sabes cuándo vuelve, usa Bloqueos.',
+    );
   });
 });
