@@ -26,7 +26,7 @@ export function resourceProblem(
     case undefined:
       return null;
     case 'MAINTENANCE':
-      return unprocessable(`${resource.name} está en mantenimiento. Elige otro medio.`);
+      return unprocessable(`${resource.name} está fuera de servicio. Elige otro medio.`);
     case 'CAPACITY':
       return unprocessable(
         `${resource.name} lleva ${resource.passengerCapacity} pasajeros y la solicitud es para ${passengers}. Elige un medio más grande.`,

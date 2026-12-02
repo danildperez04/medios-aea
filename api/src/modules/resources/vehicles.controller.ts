@@ -17,6 +17,7 @@ import { UserRole } from '#common/enums/domain.enums.js';
 import { CreateVehicleDto } from './dto/create-vehicle.dto.js';
 import { UpdateVehicleDto } from './dto/update-vehicle.dto.js';
 import { VehicleFiltersDto } from './dto/vehicle-filters.dto.js';
+import type { VehicleMaintenance } from './vehicle-maintenance.js';
 import type { VehicleView } from './vehicle.view.js';
 import { VehiclesService } from './vehicles.service.js';
 
@@ -34,6 +35,14 @@ export class VehiclesController {
   @ApiOperation({ summary: 'Listar vehículos (sin filtro de estado, excluye los dados de baja)' })
   findAll(@Query() filters: VehicleFiltersDto): Promise<PaginatedResponse<VehicleView>> {
     return this.service.findAll(filters);
+  }
+
+  @Get('maintenance')
+  @ApiOperation({
+    summary: 'Vehículos en mantenimiento hoy: fuera de servicio o con un bloqueo de mantenimiento',
+  })
+  inMaintenance(): Promise<VehicleMaintenance[]> {
+    return this.service.inMaintenance();
   }
 
   @Get(':id')

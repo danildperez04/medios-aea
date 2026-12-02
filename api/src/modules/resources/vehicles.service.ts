@@ -8,14 +8,24 @@ import {
 import { InjectDataSource, getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource, Not, Repository } from 'typeorm';
 import { PaginatedResponse } from '#common/dto/pagination.dto.js';
-import { RequestStatus, ResourceStatus, ResourceType } from '#common/enums/domain.enums.js';
-import { calendarDateIn } from '#common/utils/calendar.js';
+import {
+  BlackoutReason,
+  RequestStatus,
+  ResourceStatus,
+  ResourceType,
+} from '#common/enums/domain.enums.js';
+import { managuaDayOf } from '#common/utils/calendar.js';
 import type { CreateVehicleDto } from './dto/create-vehicle.dto.js';
 import type { UpdateVehicleDto } from './dto/update-vehicle.dto.js';
 import type { VehicleFiltersDto } from './dto/vehicle-filters.dto.js';
 import { Resource } from './entities/resource.entity.js';
 import { Vehicle } from './entities/vehicle.entity.js';
 import { toVehicleView, type VehicleView } from './vehicle.view.js';
+import {
+  toVehicleMaintenance,
+  type MaintenanceRow,
+  type VehicleMaintenance,
+} from './vehicle-maintenance.js';
 import { occupancyOf, type Occupancy, type TripFact } from './vehicle-occupancy.rules.js';
 
 /**
@@ -87,8 +97,7 @@ export class VehiclesService {
   ): Promise<Map<string, Occupancy>> {
     const result = new Map<string, Occupancy>();
     if (!resourceIds.length) return result;
-    const endOfToday = new Date(`${calendarDateIn(now)}T00:00:00-06:00`);
-    endOfToday.setTime(endOfToday.getTime() + 86_400_000);
+    const endOfToday = managuaDayOf(now).end;
 
     const trips = await this.dataSource.query<
       { resource_id: string; code: string; starts_at: Date; ends_at: Date; started: boolean }[]
@@ -133,6 +142,40 @@ export class VehiclesService {
       );
     }
     return result;
+  }
+
+  /**
+   * Vehículos en mantenimiento el día de Managua que contiene `on` (#126, ADR 0005): fuera
+   * de servicio, o con un bloqueo de mantenimiento que toca ese día. Es la única fuente de
+   * ese dato; el dashboard (HU-23) la usa. Si hay varios bloqueos, trae el que termina más
+   * tarde.
+   */
+  async inMaintenance(on: Date = new Date()): Promise<VehicleMaintenance[]> {
+    const { start, end } = managuaDayOf(on);
+    const rows = await this.dataSource.query<MaintenanceRow[]>(
+      `SELECT r.id, r.name, v.plate, r.status,
+              b.starts_at, b.ends_at, b.description
+         FROM resource r
+         JOIN vehicle v ON v.resource_id = r.id
+         LEFT JOIN LATERAL (
+              SELECT lower(period) AS starts_at, upper(period) AS ends_at, description
+                FROM blackout
+               WHERE resource_id = r.id
+                 AND reason = $3
+                 AND period && tstzrange($1, $2, '[)')
+               ORDER BY upper(period) DESC
+               LIMIT 1) b ON true
+        WHERE r.status = $4 OR (r.status = $5 AND b.ends_at IS NOT NULL)
+        ORDER BY r.name`,
+      [
+        start,
+        end,
+        BlackoutReason.MAINTENANCE,
+        ResourceStatus.MAINTENANCE,
+        ResourceStatus.AVAILABLE,
+      ],
+    );
+    return rows.map(toVehicleMaintenance);
   }
 
   async create(dto: CreateVehicleDto): Promise<VehicleView> {

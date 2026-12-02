@@ -4,7 +4,7 @@ import type { TimeRange } from '#common/utils/time-range.js';
 
 /**
  * Por qué un medio no se puede asignar en un periodo (RN-01, RN-04, RN-05).
- * - MAINTENANCE: el medio está marcado en mantenimiento.
+ * - MAINTENANCE: el medio está fuera de servicio, sin fecha de regreso (ADR 0005).
  * - CAPACITY: no caben los pasajeros pedidos (solo vehículos).
  * - BLOCKED: tiene un bloqueo que se cruza con el periodo.
  * - BUSY: tiene una asignación activa que se cruza con el periodo.

@@ -66,7 +66,7 @@ export class ReservationsController {
   })
   @ApiResponse({
     status: 422,
-    description: 'Medio en mantenimiento, sin capacidad o licencia vencida',
+    description: 'Medio fuera de servicio, sin capacidad o licencia vencida',
   })
   book(
     @Body() dto: BookReservationDto,
@@ -114,7 +114,7 @@ export class ReservationsController {
   @ApiResponse({ status: 409, description: 'Ya no está pendiente o el medio o conductor chocan' })
   @ApiResponse({
     status: 422,
-    description: 'Medio en mantenimiento, sin capacidad o licencia vencida',
+    description: 'Medio fuera de servicio, sin capacidad o licencia vencida',
   })
   approve(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
@@ -148,7 +148,7 @@ export class ReservationsController {
   @ApiResponse({ status: 409, description: 'No está aprobada, el viaje inició o hay choque' })
   @ApiResponse({
     status: 422,
-    description: 'Medio en mantenimiento, sin capacidad o licencia vencida',
+    description: 'Medio fuera de servicio, sin capacidad o licencia vencida',
   })
   reassign(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,

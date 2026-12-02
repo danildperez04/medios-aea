@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { calendarDateIn, daysBetween, licenseCovers, licenseStatus } from './calendar.js';
+import {
+  calendarDateIn,
+  daysBetween,
+  licenseCovers,
+  licenseStatus,
+  managuaDayOf,
+} from './calendar.js';
 
 /** Fechas de licencia (RN-09, RF-26), siempre en la zona de Managua (UTC-6). */
 describe('calendar', () => {
@@ -11,6 +17,19 @@ describe('calendar', () => {
   it('cuenta los dias entre fechas calendario', () => {
     expect(daysBetween('2026-10-20', '2026-11-19')).toBe(30);
     expect(daysBetween('2026-10-20', '2026-10-19')).toBe(-1);
+  });
+
+  describe('managuaDayOf', () => {
+    it('va de las 00:00 a las 00:00 del día siguiente en Managua', () => {
+      const { start, end } = managuaDayOf(new Date('2026-12-02T15:00:00-06:00'));
+      expect(start.toISOString()).toBe('2026-12-02T06:00:00.000Z');
+      expect(end.toISOString()).toBe('2026-12-03T06:00:00.000Z');
+    });
+
+    it('a las 23:30 en Managua sigue siendo ese día, aunque en UTC ya sea el siguiente', () => {
+      const { start } = managuaDayOf(new Date('2026-12-02T23:30:00-06:00'));
+      expect(start.toISOString()).toBe('2026-12-02T06:00:00.000Z');
+    });
   });
 
   describe('licenseStatus', () => {
