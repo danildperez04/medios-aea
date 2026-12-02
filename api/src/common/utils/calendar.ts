@@ -16,6 +16,15 @@ export function calendarDateIn(date: Date): string {
   return DATE_PARTS.format(date);
 }
 
+/**
+ * Inicio y fin (exclusivo) del día de Managua que contiene `date`. Managua no cambia de
+ * hora en el año, así que el día siempre empieza a las 00:00 -06:00 y dura 24 horas.
+ */
+export function managuaDayOf(date: Date): { start: Date; end: Date } {
+  const start = new Date(`${calendarDateIn(date)}T00:00:00-06:00`);
+  return { start, end: new Date(start.getTime() + 86_400_000) };
+}
+
 /** Días enteros de `from` a `to` (ambos `YYYY-MM-DD`). Negativo si `to` ya pasó. */
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);

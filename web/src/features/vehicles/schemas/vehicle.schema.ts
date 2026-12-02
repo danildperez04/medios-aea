@@ -51,11 +51,12 @@ export const FUEL_LABELS = { GASOLINE: 'Gasolina', DIESEL: 'Diésel' } as const;
 /**
  * Estado administrativo del medio. `AVAILABLE` se muestra "En servicio" y no
  * "Disponible": un vehículo en servicio puede estar en un viaje ahora; eso lo dice la
- * columna "Ahora" (#125).
+ * columna "Ahora" (#125). `MAINTENANCE` es "Fuera de servicio": sin fecha de regreso; el
+ * mantenimiento con fechas es un bloqueo (ADR 0005).
  */
 export const STATUS_LABELS = {
   AVAILABLE: 'En servicio',
-  MAINTENANCE: 'En mantenimiento',
+  MAINTENANCE: 'Fuera de servicio',
   INACTIVE: 'Dado de baja',
 } as const;
 export const BLACKOUT_LABELS = {

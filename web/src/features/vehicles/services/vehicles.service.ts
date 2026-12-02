@@ -34,6 +34,18 @@ export interface Occupancy {
   code: string | null;
 }
 
+/** Vehículo en mantenimiento hoy (#126, ADR 0005): fuera de servicio o bloqueado. */
+export interface VehicleMaintenance {
+  id: string;
+  name: string;
+  plate: string;
+  source: 'OUT_OF_SERVICE' | 'BLACKOUT';
+  /** Fechas del bloqueo; `null` si está fuera de servicio sin fecha de regreso. */
+  from: string | null;
+  until: string | null;
+  description: string | null;
+}
+
 export interface VehicleInput {
   name: string;
   plate: string;
@@ -80,6 +92,14 @@ export function useVehicles(filters: VehicleFilters) {
     queryKey: [...KEY, filters],
     queryFn: async () => (await api.get<Paginated<Vehicle>>('/vehicles', { params })).data,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Una sola respuesta a "qué vehículos están en mantenimiento hoy" (ADR 0005). */
+export function useVehiclesInMaintenance() {
+  return useQuery({
+    queryKey: [...KEY, 'maintenance'],
+    queryFn: async () => (await api.get<VehicleMaintenance[]>('/vehicles/maintenance')).data,
   });
 }
 

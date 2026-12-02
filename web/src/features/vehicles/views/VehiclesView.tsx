@@ -132,11 +132,15 @@ export function VehiclesView() {
               </IconButton>
             </Tooltip>
             <Tooltip
-              title={v.status === 'MAINTENANCE' ? 'Marcar disponible' : 'Marcar en mantenimiento'}
+              title={
+                v.status === 'MAINTENANCE'
+                  ? 'Volver a poner en servicio'
+                  : 'Poner fuera de servicio, sin fecha de regreso. Si sabes cuándo vuelve, usa Bloqueos.'
+              }
             >
               <IconButton
                 size="small"
-                aria-label={`${v.status === 'MAINTENANCE' ? 'Marcar disponible' : 'Marcar en mantenimiento'} ${v.name}`}
+                aria-label={`${v.status === 'MAINTENANCE' ? 'Volver a poner en servicio' : 'Poner fuera de servicio'} ${v.name}`}
                 aria-pressed={v.status === 'MAINTENANCE'}
                 onClick={() => toggleMaintenance(v)}
               >
@@ -200,9 +204,9 @@ export function VehiclesView() {
           }}
           sx={{ minWidth: 200 }}
         >
-          <MenuItem value="ACTIVE">En servicio</MenuItem>
+          <MenuItem value="ACTIVE">Todos, sin los dados de baja</MenuItem>
           <MenuItem value="AVAILABLE">En servicio</MenuItem>
-          <MenuItem value="MAINTENANCE">En mantenimiento</MenuItem>
+          <MenuItem value="MAINTENANCE">Fuera de servicio</MenuItem>
           <MenuItem value="INACTIVE">Dados de baja</MenuItem>
         </TextField>
       </Stack>

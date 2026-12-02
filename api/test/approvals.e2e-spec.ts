@@ -209,14 +209,14 @@ describe('Aprobacion de solicitudes (integracion)', () => {
       expect(response.body.message).toMatch(/bloqueo/);
     });
 
-    it('PT-06 y PT-07: medio en mantenimiento o sin capacidad (422)', async () => {
+    it('PT-06 y PT-07: medio fuera de servicio o sin capacidad (422)', async () => {
       const shop = await createVehicle(dataSource);
       await dataSource.query(`UPDATE resource SET status = 'MAINTENANCE' WHERE id = $1`, [shop.id]);
       const small = await createVehicle(dataSource, { passengerCapacity: 2 });
       const created = await pending(window(34));
 
       const maintenance = await approve(created.id, { resourceId: shop.id }).expect(422);
-      expect(maintenance.body.message).toMatch(/mantenimiento/);
+      expect(maintenance.body.message).toMatch(/fuera de servicio/);
       const capacity = await approve(created.id, { resourceId: small.id }).expect(422);
       expect(capacity.body.message).toMatch(/lleva 2 pasajeros y la solicitud es para 3/);
     });

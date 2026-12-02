@@ -22,7 +22,7 @@ import {
 } from '../services/reservations.service';
 
 const RESOURCE_REASONS: Record<ResourceUnavailableReason, string> = {
-  MAINTENANCE: 'está en mantenimiento',
+  MAINTENANCE: 'está fuera de servicio',
   CAPACITY: 'no le caben los pasajeros',
   BLOCKED: 'tiene un bloqueo en ese horario',
   BUSY: 'ya tiene un viaje en ese horario',

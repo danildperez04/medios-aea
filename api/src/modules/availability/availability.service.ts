@@ -60,7 +60,7 @@ export interface Agenda {
 }
 
 const BLACKOUT_LABEL: Record<Blackout['reason'], string> = {
-  MAINTENANCE: 'Mantenimiento',
+  MAINTENANCE: 'Fuera de servicio',
   ADMINISTRATIVE: 'Uso administrativo',
   OTHER: 'No disponible',
 };
@@ -173,7 +173,7 @@ export class AvailabilityService {
           start: range.start,
           end: range.end,
           state: 'UNAVAILABLE',
-          label: 'En mantenimiento',
+          label: 'Fuera de servicio',
         });
       }
       for (const blackout of blackouts.filter((b) => b.resourceId === resource.id)) {

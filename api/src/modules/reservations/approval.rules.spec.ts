@@ -13,7 +13,7 @@ describe('resourceProblem', () => {
   it('mantenimiento y capacidad son 422 (PT-06, PT-07)', () => {
     expect(resourceProblem(['MAINTENANCE'], hilux, 3)).toEqual({
       status: HttpStatus.UNPROCESSABLE_ENTITY,
-      message: 'Hilux blanca está en mantenimiento. Elige otro medio.',
+      message: 'Hilux blanca está fuera de servicio. Elige otro medio.',
     });
     expect(resourceProblem(['CAPACITY'], hilux, 6)?.message).toBe(
       'Hilux blanca lleva 4 pasajeros y la solicitud es para 6. Elige un medio más grande.',
